@@ -31,7 +31,7 @@
   /* ---------- HUD ---------- */
   header {
     display: flex; align-items: stretch; gap: 8px;
-    padding: 8px 10px 6px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 6px;
   }
   .hud-box {
     background: linear-gradient(180deg, rgba(24,30,54,.92), rgba(10,13,26,.94));
@@ -58,6 +58,15 @@
   }
   .pill:active { background: rgba(255,45,70,.35); }
   .pill[aria-pressed="true"] { border-color: #ffd166; color: #ffd166; }
+  #btnPause {
+    min-height: 42px; padding: 4px 16px;
+    font-family: "Orbitron", sans-serif; font-size: 14px; letter-spacing: .12em;
+    color: #fff; border: 2px solid rgba(255,70,90,.9);
+    background: linear-gradient(180deg, #4a0f1e, #22060f);
+    box-shadow: 0 0 14px rgba(255,45,70,.45), inset 0 1px 0 rgba(255,255,255,.2);
+  }
+  #btnPause:active { background: linear-gradient(180deg, #ff2d46, #a1122a); }
+  #btnPause[aria-pressed="true"] { border-color: #ffd166; color: #ffd166; }
   #missionLine {
     text-align: center; font-weight: 700; letter-spacing: .14em; font-size: clamp(12px, 3.4vw, 15px);
     color: #9fd8ff; text-shadow: 0 0 10px rgba(60,160,255,.6);
@@ -194,8 +203,15 @@
   }
   .final-score { font-family: "Orbitron", monospace; font-weight: 900; font-size: clamp(34px,10vw,48px); color: #fff; text-shadow: 0 0 20px rgba(255,45,70,.9); margin: 6px 0 0; }
   .keys-row { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; margin-top: 10px; font-size: 14.5px; font-weight: 600; color: #aebadd; }
+  #overlayPause { z-index: 18; background: rgba(3,5,12,.68); }
+  .pause-sheet { width: min(400px, 100%); }
+  .pause-icon {
+    font-size: 46px; line-height: 1; color: #ff2d46; margin: 2px 0 6px;
+    text-shadow: 0 0 18px rgba(255,45,70,.9), 0 0 42px rgba(255,45,70,.55);
+  }
+  #btnResume { min-height: 68px; font-size: 22px; letter-spacing: .18em; margin-top: 16px; }
   @media (max-width: 680px) {
-    header { gap: 5px; padding: 6px 8px 4px; flex-wrap: wrap; }
+    header { gap: 5px; padding: calc(6px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-right, 0px)) 4px calc(8px + env(safe-area-inset-left, 0px)); flex-wrap: wrap; }
     .hud-box { padding: 3px 10px 4px; border-radius: 8px; }
     .hud-label { font-size: 9px; letter-spacing: .16em; }
     .hud-value { font-size: 19px; }
@@ -204,7 +220,9 @@
     header .hud-box:nth-child(2) { flex: 0 0 78px; }
     #comboBox { width: 72px; flex: 0 0 72px; }
     .hud-btns { order: 5; flex: 1 1 40%; flex-direction: row; gap: 5px; }
-    .pill { flex: 1; min-height: 32px; padding: 2px 6px; font-size: 12px; letter-spacing: .05em; }
+    .pill { flex: 1; min-height: 44px; padding: 2px 6px; font-size: 12.5px; letter-spacing: .05em; }
+    #btnPause { flex: 1.45; min-height: 48px; font-size: 15px; padding: 4px 8px; }
+    #btnResume { min-height: 72px; font-size: 23px; }
     #controls { gap: 8px; padding: 6px 8px 8px; }
     .ctl { min-height: 56px; }
     #stage { padding: 2px 6px; }
@@ -221,7 +239,7 @@
   }
   @media (max-height: 560px) {
     .ctl { min-height: 50px; }
-    header { padding-top: 5px; }
+    header { padding-top: calc(5px + env(safe-area-inset-top, 0px)); }
     #missionLine { display: none; }
   }
 </style>
@@ -249,7 +267,7 @@
       <button class="pill" id="btnHelp" aria-label="How to play">HELP</button>
     </div>
     <div class="hud-btns">
-      <button class="pill" id="btnPause" aria-label="Pause or resume">PAUSE</button>
+      <button class="pill" id="btnPause" aria-label="Pause or resume" aria-pressed="false">❚❚ PAUSE</button>
       <button class="pill" id="btnRestart" aria-label="Restart game">RESTART</button>
     </div>
   </header>
@@ -285,7 +303,7 @@
       </div>
       <div class="panel-card">
         <h2>CONTROLS</h2>
-        <p><kbd>◀</kbd> <kbd>▶</kbd> or <kbd>Z</kbd> <kbd>/</kbd> flippers · hold <kbd>SPACE</kbd> to charge the plunger, release to launch · <kbd>P</kbd> pause · <kbd>M</kbd> mute · <kbd>R</kbd> restart. On touch screens, tap the left or right half of the table, or use the buttons below.</p>
+        <p><kbd>◀</kbd> <kbd>▶</kbd> or <kbd>Z</kbd> <kbd>/</kbd> flippers · hold <kbd>SPACE</kbd> to charge the plunger, release to launch · tap <b>❚❚ PAUSE</b> (or press <kbd>P</kbd>) to pause, then the big <b>▶ RESUME</b> button to continue · <kbd>M</kbd> mute · <kbd>R</kbd> restart. On touch screens, tap the left or right half of the table, or use the buttons below.</p>
       </div>
     </aside>
   </div>
@@ -315,6 +333,7 @@
       <span><kbd>◀</kbd><kbd>▶</kbd> flippers</span>
       <span><kbd>SPACE</kbd> plunger</span>
       <span>or tap table halves</span>
+      <span><b>❚❚ PAUSE</b> button pauses</span>
     </div>
   </div>
 </div>
@@ -329,9 +348,20 @@
       <li><b>Missions:</b> R-E-D lanes raise your bonus multiplier. H-A-L-O targets start multiball. Three Overpass ramps start Midnight Run double scoring.</li>
       <li><b>Combo:</b> scoring hits in quick succession build a multiplier up to ×3 — keep the ball busy.</li>
       <li><b>Ball save:</b> lit for 10 seconds after each launch. Drain in that window and the ball comes back.</li>
-      <li><kbd>P</kbd> pause · <kbd>M</kbd> sound · <kbd>R</kbd> restart. Session best resets when you leave the page.</li>
+      <li><b>Pause:</b> tap the big <b>❚❚ PAUSE</b> button at the top of the screen — a big <b>▶ RESUME</b> button appears over the table. On a keyboard, <kbd>P</kbd> does the same. <kbd>M</kbd> sound · <kbd>R</kbd> restart. Session best resets when you leave the page.</li>
     </ul>
     <button class="big-btn" id="btnCloseHelp">BACK TO THE ROAD</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlayPause" role="dialog" aria-modal="true" aria-label="Game paused">
+  <div class="sheet pause-sheet">
+    <div class="pause-icon" aria-hidden="true">❚❚</div>
+    <h2>PAUSED</h2>
+    <div class="tag">THE HIGHWAY WAITS</div>
+    <p class="center" id="pauseNote">Tap RESUME to keep rolling.</p>
+    <button class="big-btn" id="btnResume">▶ RESUME</button>
+    <button class="ghost-btn" id="btnPauseRestart">RESTART GAME</button>
   </div>
 </div>
 
@@ -388,7 +418,7 @@
     jackpotMode: false,
     ballSaveTimer: 0, saveUsed: false,
     skillLane: null, skillTimer: 0,
-    charge: 0, charging: false,
+    charge: 0, charging: false, chargePreserved: false,
     stats: null,
     missionsDone: { skill: false, red: false, halo: false, ramp: false, extra: false },
     particles: [], popups: [],
@@ -621,8 +651,10 @@
   }
   function updateMissionLine() {
     var html;
-    if (S.mode === "attract") html = "SPELL <span class='hot'>R-E-D</span> UP TOP · <span class='hot'>H-A-L-O</span> FOR MULTIBALL";
+    if (S.paused) html = "PAUSED — TAP <span class='hot'>▶ RESUME</span> TO KEEP ROLLING";
+    else if (S.mode === "attract") html = "SPELL <span class='hot'>R-E-D</span> UP TOP · <span class='hot'>H-A-L-O</span> FOR MULTIBALL";
     else if (readyBall() && liveBalls() > 0) html = "<span class='hot'>PLUNGE</span> THE SECOND BALL";
+    else if (readyBall() && liveBalls() === 0 && S.chargePreserved) html = "CHARGE HELD — HOLD <span class='hot'>LAUNCH</span> TO FIRE";
     else if (readyBall() && liveBalls() === 0) html = S.skillLane ? "SKILL SHOT: SOFT-PLUNGE THE <span class='hot'>" + S.skillLane + " LANE</span>" : "HOLD <span class='hot'>LAUNCH</span> · RELEASE TO FIRE";
     else if (S.midnightTimer > 0) html = "<span class='hot'>MIDNIGHT RUN</span> — DOUBLE SCORING " + Math.ceil(S.midnightTimer) + "s";
     else if (S.jackpotMode) html = "<span class='hot'>MULTIBALL</span> — HALO BUMPERS ARE 10,000 JACKPOTS";
@@ -653,6 +685,7 @@
       S.saveUsed = false; S.ballSaveTimer = 0;
       S.skillLane = ["R", "E", "D"][Math.floor(Math.random() * 3)];
       S.skillTimer = 0;
+      S.charge = 0; S.charging = false; S.chargePreserved = false;
     }
     S.balls.push({ id: ++ballSeq, x: SHOOTER_X, y: PLUNGER_Y, vx: 0, vy: 0,
       state: "ready", firstLaunch: !!isNewBall, rampDist: 0, trail: [], stuck: 0 });
@@ -660,6 +693,7 @@
   }
 
   function launchBall(ball, power) {
+    S.charge = 0; S.charging = false; S.chargePreserved = false;
     ball.state = "play";
     ball.x = SHOOTER_X; ball.y = PLUNGER_Y - 4;
     ball.vx = 0;
@@ -679,6 +713,7 @@
   function startGame() {
     ensureAudio();
     S.mode = "playing"; S.paused = false;
+    S.charge = 0; S.charging = false; S.chargePreserved = false;
     S.score = 0; S.ballNumber = 1; S.extraQueue = 0; S.extraEarned = false;
     S.balls = []; S.particles = []; S.popups = []; S.scheduled = [];
     S.halo = { H: false, A: false, L: false, O: false };
@@ -687,7 +722,7 @@
     $("overlayStart").classList.remove("open");
     $("overlayOver").classList.remove("open");
     $("overlayHelp").classList.remove("open");
-    btnPause.textContent = "PAUSE";
+    syncPauseUI();
     serveBall(true);
     showBanner("RED HALO", "HOLD LAUNCH — RELEASE TO FIRE", 1.8);
     updateHUD(); updateMissionPanel(); updateMissionLine();
@@ -695,6 +730,7 @@
 
   function endBall() {
     S.mode = "tally";
+    S.charge = 0; S.charging = false; S.chargePreserved = false;
     S.comboCount = 0; S.comboTimer = 0; S.midnightTimer = 0; S.jackpotMode = false;
     var base = S.stats.bumpers * 250 + S.stats.lanes * 1000 + S.stats.targets * 1500 +
                S.stats.ramps * 5000 + S.stats.spinners * 250;
@@ -724,7 +760,7 @@
   }
 
   function gameOver() {
-    S.mode = "over";
+    S.mode = "over"; S.paused = false; syncPauseUI();
     $("finalScore").textContent = fmt(S.score);
     $("finalNote").textContent = S.score >= S.best && S.score > 0
       ? "New session best. The halo remembers you."
@@ -1041,7 +1077,7 @@
       // ball fell back into shooter lane: re-arm plunger
       if (ball.x > 424 && ball.y > 726 && ball.vy > -40 && S.mode === "playing") {
         ball.state = "ready"; ball.vx = 0; ball.vy = 0; ball.y = PLUNGER_Y;
-        S.charge = 0;
+        S.charge = 0; S.chargePreserved = false;
         showBanner("SHORT PLUNGE", "HOLD LONGER — FIRE AGAIN", 1.2);
         updateHUD(); updateMissionLine();
         continue;
@@ -1645,12 +1681,20 @@
     } else if (kind === "plunge") {
       if (any && !S.charging) {
         ensureAudio();
-        if (readyBall() && S.mode === "playing" && !S.paused) { S.charging = true; S.charge = 0; }
+        if (readyBall() && S.mode === "playing" && !S.paused) {
+          S.charging = true;
+          if (!S.chargePreserved) S.charge = 0;   // continue a charge held through a pause
+          S.chargePreserved = false;
+        }
       } else if (!any && S.charging) {
         S.charging = false;
-        var rb = readyBall();
-        if (rb && S.mode === "playing" && !S.paused) launchBall(rb, Math.max(0.06, S.charge));
-        S.charge = 0;
+        if (S.paused) {
+          S.chargePreserved = S.charge > 0.02;    // releasing while paused never fires
+        } else {
+          var rb = readyBall();
+          if (rb && S.mode === "playing") launchBall(rb, Math.max(0.06, S.charge));
+          S.charge = 0; S.chargePreserved = false;
+        }
       }
       btnPlunge.classList.toggle("held", any);
     }
@@ -1698,6 +1742,13 @@
   };
   document.addEventListener("keydown", function (e) {
     if (e.repeat) return;
+    if ($("overlayHelp").classList.contains("open")) {
+      if (e.code === "Escape" || e.code === "KeyP" || e.code === "KeyH") { e.preventDefault(); closeHelp(); }
+      return;
+    }
+    if (S.paused && (e.code === "Space" || e.code === "Enter")) {
+      e.preventDefault(); ensureAudio(); togglePause(); return;
+    }
     var kind = keyMap[e.code];
     if (kind) {
       e.preventDefault(); ensureAudio();
@@ -1715,21 +1766,51 @@
     if (kind) { e.preventDefault(); setHeld(kind, "key" + e.code, false); }
   });
   window.addEventListener("blur", function () {
+    if ((S.mode === "playing" || S.mode === "tally") && !S.paused) togglePause(true);
     ["left", "right", "plunge"].forEach(function (kind) {
       Object.keys(inputSources[kind]).forEach(function (src) { setHeld(kind, src, false); });
     });
   });
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden && S.mode === "playing" && !S.paused) togglePause(true);
+    if (document.hidden && (S.mode === "playing" || S.mode === "tally") && !S.paused) togglePause(true);
   });
 
+  function syncPauseUI() {
+    btnPause.textContent = S.paused ? "▶ RESUME" : "❚❚ PAUSE";
+    btnPause.setAttribute("aria-pressed", String(S.paused));
+    var show = S.paused && !$("overlayHelp").classList.contains("open");
+    $("overlayPause").classList.toggle("open", show);
+    if (show) {
+      $("pauseNote").textContent = S.chargePreserved
+        ? "Your plunger charge is held. Tap RESUME, then hold LAUNCH to fire."
+        : (S.mode === "tally"
+            ? "Bonus tally is frozen too. Tap RESUME to continue."
+            : "Ball and timers are frozen. Tap RESUME to keep rolling.");
+      try { $("btnResume").focus({ preventScroll: true }); } catch (err) {}
+    }
+    updateHUD(); updateMissionLine();
+  }
   function togglePause(force) {
     if (S.mode !== "playing" && S.mode !== "tally") return;
-    S.paused = force === true ? true : !S.paused;
-    btnPause.textContent = S.paused ? "RESUME" : "PAUSE";
-    if (S.paused) showBanner("PAUSED", "TAP RESUME OR PRESS P", 9999);
-    else { banner.classList.remove("show"); bannerUntil = 0; }
-    updateHUD();
+    var next = force === true ? true : !S.paused;
+    if (next === S.paused) { syncPauseUI(); return; }
+    S.paused = next;
+    if (S.paused) {
+      if (S.charging) {           // freeze the plunger mid-charge; never fire on release
+        S.charging = false;
+        S.chargePreserved = S.charge > 0.02;
+      }
+      sfx.click();
+    } else {
+      sfx.click();
+      if (document.activeElement === $("btnResume")) $("btnResume").blur();
+      // LAUNCH still held through the pause: keep charging from the held value
+      if (S.chargePreserved && readyBall() && S.mode === "playing" &&
+          Object.keys(inputSources.plunge).length > 0) {
+        S.charging = true; S.chargePreserved = false;
+      }
+    }
+    syncPauseUI();
   }
   function toggleSound() {
     ensureAudio();
@@ -1741,18 +1822,22 @@
   var wasPausedForHelp = false;
   function openHelp() {
     wasPausedForHelp = S.paused;
-    if ((S.mode === "playing" || S.mode === "tally") && !S.paused) togglePause(true);
     $("overlayHelp").classList.add("open");
+    if ((S.mode === "playing" || S.mode === "tally") && !S.paused) togglePause(true);
+    else syncPauseUI();
   }
   function closeHelp() {
     $("overlayHelp").classList.remove("open");
-    if (!wasPausedForHelp && S.paused && S.mode === "playing") togglePause();
+    if (!wasPausedForHelp && S.paused && (S.mode === "playing" || S.mode === "tally")) togglePause();
+    else syncPauseUI();
   }
 
   $("btnStart").addEventListener("click", startGame);
   $("btnAgain").addEventListener("click", startGame);
   $("btnRestart").addEventListener("click", startGame);
   btnPause.addEventListener("click", function () { ensureAudio(); togglePause(); });
+  $("btnResume").addEventListener("click", function () { ensureAudio(); if (S.paused) togglePause(); });
+  $("btnPauseRestart").addEventListener("click", startGame);
   btnSound.addEventListener("click", toggleSound);
   $("btnHelp").addEventListener("click", openHelp);
   $("btnCloseHelp").addEventListener("click", closeHelp);
@@ -1803,12 +1888,15 @@
         }),
         halo: S.halo, red: S.red, rampCount: S.rampCount,
         jackpotMode: S.jackpotMode, ballSaveTimer: Math.round(S.ballSaveTimer * 10) / 10,
+        charge: Math.round(S.charge * 100) / 100, charging: S.charging,
+        chargePreserved: S.chargePreserved, midnightTimer: Math.round(S.midnightTimer * 10) / 10,
         skillLane: S.skillLane, combo: comboMult(), bonusMult: S.bonusMult };
     },
     start: startGame,
     launch: function (power) { var rb = readyBall(); if (rb) launchBall(rb, power == null ? 0.85 : power); },
     flip: function (side, down) { setHeld(side, "debug", !!down); },
-    charge: function (v) { S.charge = v; }
+    charge: function (v) { S.charge = v; },
+    pause: function () { togglePause(); }
   };
 })();
 </script>
