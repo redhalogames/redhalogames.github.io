@@ -1,6 +1,6 @@
 # Red Halo Games
 
-Original browser games: Emberdeep, Star Chart, Forgefall, and Red Halo Pinball.
+Original browser games: Emberdeep, Star Chart, Forgefall, Red Halo Pinball, Halo Run, Riverlight, Vault of Names, and Haywire Harvest.
 
 - `index.html` — home page and game library
 - `games/` — a content page per game (how to play, controls, tips)

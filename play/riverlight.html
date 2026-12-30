@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Riverlight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --ink:#eef6f2; --ink-dim:#b9cdc9; --gold:#ffd97a; --gold-soft:#ffe9b0;
+    --teal:#7fd4c9; --panel:rgba(10,32,42,.72); --panel-line:rgba(159,216,205,.28);
+    --btn:rgba(16,48,60,.85); --btn-hover:rgba(24,66,80,.95);
+    --bloom:#f6a8c1;
+  }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink); min-height:100dvh; overflow-x:hidden;
+    background:
+      radial-gradient(120% 70% at 50% -10%, #2b5d6e 0%, rgba(43,93,110,0) 55%),
+      radial-gradient(90% 60% at 85% 110%, #17424a 0%, rgba(23,66,74,0) 60%),
+      linear-gradient(180deg,#0d2735 0%, #0a1f2c 46%, #071722 100%);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .hills{ position:fixed; left:0; right:0; bottom:0; width:100%; height:34dvh; z-index:0; pointer-events:none; opacity:.9; }
+  .stars-bg{ position:fixed; inset:0; z-index:0; pointer-events:none; }
+  .stars-bg i{ position:absolute; width:3px; height:3px; border-radius:50%; background:#dff3ee; opacity:.5; animation:twinkle 4s ease-in-out infinite alternate; }
+  @keyframes twinkle{ from{opacity:.18} to{opacity:.75} }
+  .wrap{ position:relative; z-index:1; max-width:640px; margin:0 auto; padding:14px 14px 26px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+
+  header.top{ width:100%; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:8px 14px; }
+  h1{ font-family:"Marcellus",Georgia,serif; font-weight:400; font-size:clamp(26px,6vw,36px); margin:0; letter-spacing:.02em; color:#fdf6dd; text-shadow:0 2px 18px rgba(255,217,122,.25); }
+  .place-line{ margin:2px 0 0; color:var(--ink-dim); font-size:14.5px; font-weight:600; }
+  .stats{ display:flex; gap:6px; flex-wrap:wrap; }
+  .chip{ background:var(--panel); border:1px solid var(--panel-line); border-radius:999px; padding:5px 12px; font-size:13.5px; font-weight:800; color:var(--ink); white-space:nowrap; }
+  .chip b{ color:var(--gold); font-weight:800; }
+  .chip .drop{ color:var(--teal); }
+
+  nav.controls{ width:100%; display:flex; flex-wrap:wrap; gap:7px; justify-content:center; }
+  button.ctl{
+    appearance:none; border:1px solid var(--panel-line); background:var(--btn); color:var(--ink);
+    font:inherit; font-size:14px; font-weight:800; border-radius:14px; min-height:44px; padding:9px 14px;
+    display:inline-flex; align-items:center; gap:7px; cursor:pointer; transition:background .15s, transform .1s;
+  }
+  button.ctl:hover{ background:var(--btn-hover); }
+  button.ctl:active{ transform:scale(.96); }
+  button.ctl svg{ width:18px; height:18px; flex:none; }
+  button.ctl.primary{ background:linear-gradient(180deg,#8a6a25,#6e541b); border-color:rgba(255,217,122,.55); color:#fff6da; }
+  button.ctl:focus-visible, .tile:focus-visible, .card:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+
+  .board-shell{
+    position:relative; width:min(94vw,540px); margin-top:2px;
+    background:linear-gradient(180deg, rgba(20,54,66,.55), rgba(8,28,38,.65));
+    border:1px solid var(--panel-line); border-radius:26px; padding:12px;
+    box-shadow:0 24px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  #board{ display:grid; gap:5px; width:100%; }
+  .tile{ position:relative; aspect-ratio:1; border:0; background:transparent; padding:0; margin:0; font:inherit; }
+  button.tile{ cursor:pointer; border-radius:18%; min-height:0; }
+  button.tile:active .rotor{ filter:brightness(1.12); }
+  .tile .rotor{ width:100%; height:100%; transition:transform .38s cubic-bezier(.34,1.35,.5,1); will-change:transform; }
+  .tile svg{ display:block; width:100%; height:100%; overflow:hidden; border-radius:16%; }
+  .stone{ fill:#33505c; stroke:rgba(190,225,218,.35); stroke-width:2; transition:fill .5s; }
+  .stone-shade{ fill:rgba(0,0,0,.18); }
+  .speck{ fill:rgba(220,240,235,.28); }
+  .moss{ fill:rgba(96,168,110,.5); }
+  .groove{ fill:none; stroke:#16262f; stroke-linecap:round; }
+  .channel{ fill:none; stroke:#86aeb6; stroke-linecap:round; opacity:.65; transition:stroke .45s, opacity .45s; }
+  .flow{ fill:none; stroke:#fff3c4; stroke-linecap:round; stroke-dasharray:1 15; opacity:0; }
+  .tile.lit .stone{ fill:#4a5a4a; }
+  .tile.lit .channel{ stroke:var(--gold); opacity:1; filter:drop-shadow(0 0 5px rgba(255,205,90,.95)) drop-shadow(0 0 13px rgba(255,180,60,.55)); }
+  .tile.lit .flow{ opacity:.95; animation:flowmove 1.15s linear infinite; }
+  @keyframes flowmove{ to{ stroke-dashoffset:-16; } }
+  .tile.hint-pulse{ outline:3px solid var(--gold); outline-offset:1px; border-radius:18%; animation:hintpulse .55s ease-in-out 5 alternate; z-index:2; }
+  @keyframes hintpulse{ from{ box-shadow:0 0 0 0 rgba(255,217,122,.0);} to{ box-shadow:0 0 22px 5px rgba(255,217,122,.75);} }
+  .spring-water{ fill:#2e7f96; }
+  .spring-core{ fill:#aee9f2; filter:drop-shadow(0 0 7px rgba(140,225,245,.95)); }
+  .ripple{ fill:none; stroke:rgba(174,233,242,.8); stroke-width:2.5; transform-box:fill-box; transform-origin:center; animation:ripple 2.6s ease-out infinite; }
+  .ripple.r2{ animation-delay:1.3s; }
+  @keyframes ripple{ 0%{ transform:scale(.45); opacity:.9;} 100%{ transform:scale(1.25); opacity:0;} }
+  .pool-basin{ fill:#22383f; stroke:rgba(190,225,218,.3); stroke-width:2; transition:fill .5s; }
+  .tile.lit .pool-basin{ fill:#3d5a4c; }
+  .flower{ transform-box:fill-box; transform-origin:center; transform:scale(.52) rotate(-14deg); opacity:.55; transition:transform .8s cubic-bezier(.34,1.5,.5,1), opacity .6s; }
+  .tile.lit .flower{ transform:scale(1.06) rotate(0deg); opacity:1; filter:drop-shadow(0 0 8px rgba(255,205,120,.8)); }
+  .petal{ fill:var(--bloom); }
+  .flower-core{ fill:var(--gold); }
+  .leaf{ fill:#5da86e; }
+
+  #winFireflies{ position:absolute; inset:0; pointer-events:none; overflow:hidden; border-radius:26px; }
+  #winFireflies i{ position:absolute; width:7px; height:7px; border-radius:50%; background:radial-gradient(circle,#fff8d6 0%, #ffd97a 55%, rgba(255,217,122,0) 75%); }
+
+  #status{ min-height:24px; margin:0; text-align:center; font-size:15.5px; font-weight:700; color:#fdf0cd; max-width:540px; }
+  .legend{ display:flex; flex-wrap:wrap; gap:6px 18px; justify-content:center; color:var(--ink-dim); font-size:13.5px; font-weight:700; text-align:center; }
+  .legend .dot{ display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:-1px; }
+  .dot.spring{ background:#aee9f2; box-shadow:0 0 8px rgba(140,225,245,.9); }
+  .dot.pool{ background:var(--bloom); box-shadow:0 0 8px rgba(246,168,193,.8); }
+  .dot.litdot{ background:var(--gold); box-shadow:0 0 8px rgba(255,217,122,.9); }
+  footer{ color:rgba(185,205,201,.75); font-size:12.5px; font-weight:600; text-align:center; margin-top:2px; }
+
+  .overlay{ position:fixed; inset:0; z-index:20; background:rgba(4,16,23,.72); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .overlay[hidden]{ display:none; }
+  .sheet{
+    width:min(94vw,520px); max-height:88dvh; overflow:auto; background:linear-gradient(180deg,#12303f,#0b2230);
+    border:1px solid var(--panel-line); border-radius:24px; padding:22px; box-shadow:0 30px 70px rgba(0,0,0,.6);
+  }
+  .sheet h2{ font-family:"Marcellus",Georgia,serif; font-weight:400; margin:0 0 6px; font-size:27px; color:#fdf6dd; }
+  .sheet p{ color:var(--ink-dim); font-weight:600; line-height:1.55; margin:8px 0; }
+  .sheet .row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .cards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:9px; margin-top:14px; }
+  .card{
+    appearance:none; text-align:left; font:inherit; cursor:pointer; color:var(--ink);
+    background:rgba(18,52,66,.8); border:1px solid var(--panel-line); border-radius:16px; padding:12px; min-height:76px;
+  }
+  .card:hover{ background:rgba(26,70,86,.9); }
+  .card.current{ border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset; }
+  .card .num{ font-size:11.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--teal); }
+  .card .nm{ font-family:"Marcellus",Georgia,serif; font-size:17.5px; margin:2px 0; color:#fdf6dd; }
+  .card .meta{ font-size:12.5px; font-weight:700; color:var(--ink-dim); }
+  .card .stars{ color:var(--gold); font-size:15px; letter-spacing:2px; }
+  .card.daily-card{ grid-column:1/-1; background:linear-gradient(120deg, rgba(110,84,27,.55), rgba(18,52,66,.85)); }
+  .vignette{ font-family:"Marcellus",Georgia,serif; font-size:20px; line-height:1.5; color:#fdf0cd; }
+  .win-stars{ font-size:38px; letter-spacing:8px; color:rgba(255,217,122,.28); margin:6px 0 0; }
+  .win-stars .on{ color:var(--gold); text-shadow:0 0 16px rgba(255,205,90,.8); }
+  .win-meta{ font-weight:800; color:var(--ink); }
+  ul.how{ color:var(--ink-dim); font-weight:600; line-height:1.6; padding-left:20px; margin:8px 0; }
+  ul.how b{ color:var(--ink); }
+  .close-x{ float:right; }
+  @media (max-width:480px){
+    .wrap{ padding:10px 10px 22px; gap:8px; }
+    button.ctl{ padding:8px 11px; font-size:13.5px; }
+    .board-shell{ padding:8px; border-radius:20px; }
+    #board{ gap:4px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .stars-bg i, .ripple, .tile.lit .flow, .tile.hint-pulse{ animation:none !important; }
+    .tile .rotor, .flower{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<svg class="hills" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,240 C240,150 420,290 720,210 C1020,130 1200,260 1440,190 L1440,400 L0,400 Z" fill="#0e2c33" opacity=".75"/>
+  <path d="M0,320 C260,250 520,350 820,300 C1080,258 1260,330 1440,300 L1440,400 L0,400 Z" fill="#081e24" opacity=".9"/>
+  <path d="M120,400 C300,330 520,372 760,344 C1010,316 1220,360 1440,338 L1440,400 Z" fill="#123a3c" opacity=".55"/>
+</svg>
+<div class="stars-bg" id="starsBg" aria-hidden="true"></div>
+
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="boardName">Riverlight</h1>
+      <p class="place-line" id="placeLine"></p>
+    </div>
+    <div class="stats" aria-label="Board progress">
+      <span class="chip">Moves <b id="statMoves">0</b></span>
+      <span class="chip">Par <b id="statPar">–</b></span>
+      <span class="chip"><span class="drop">●</span> Places <b id="statPools">0/0</b></span>
+    </div>
+  </header>
+
+  <nav class="controls" aria-label="Game controls">
+    <button class="ctl" id="btnBoards" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Boards</button>
+    <button class="ctl primary" id="btnDaily" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Daily River</button>
+    <button class="ctl" id="btnHint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c.8.7 1 1.4 1 3h6c0-1.6.2-2.3 1-3a6 6 0 0 0-4-10z"/></svg>Hint</button>
+    <button class="ctl" id="btnReset" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>Reset</button>
+    <button class="ctl" id="btnShuffle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h4l8 12h4m0 0-3-3m3 3-3 3M4 18h4l2.5-3.8M13.5 9.8 16 6h4m0 0-3-3m3 3-3 3"/></svg>Shuffle</button>
+    <button class="ctl" id="btnTurn" type="button" aria-label="Toggle turn direction">Turn ↻</button>
+    <button class="ctl" id="btnSound" type="button" aria-label="Toggle sound"></button>
+    <button class="ctl" id="btnHelp" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.4V14M12 17.2v.3"/></svg>How to play</button>
+  </nav>
+
+  <section class="board-shell" aria-label="River stone board">
+    <div id="board"></div>
+    <div id="winFireflies" aria-hidden="true"></div>
+  </section>
+
+  <p id="status" aria-live="polite"></p>
+
+  <div class="legend">
+    <span><span class="dot spring"></span>Spring — light starts here</span>
+    <span><span class="dot pool"></span>Pool — a place to restore</span>
+    <span><span class="dot litdot"></span>Connected channel</span>
+  </div>
+  <footer>Red Halo Games · Riverlight · Tap a stone to turn it, long-press to turn it back. Progress is kept for this visit only.</footer>
+</main>
+
+<div class="overlay" id="selectOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="selectTitle">
+    <button class="ctl close-x" data-close type="button">Close</button>
+    <h2 id="selectTitle">Choose a river</h2>
+    <p>Ten quiet places to restore, plus a fresh Daily River every day — the same board for everyone, all day long.</p>
+    <div class="cards" id="boardCards"></div>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <button class="ctl close-x" data-close type="button">Close</button>
+    <h2 id="helpTitle">How to play</h2>
+    <p>Each stone is carved with a channel. Springs pour out riverlight; pools are little places waiting to be remembered.</p>
+    <ul class="how">
+      <li><b>Tap a stone</b> to turn it a quarter-turn. Light flows through channels that meet edge to edge.</li>
+      <li><b>Long-press</b> a stone (or right-click / Shift-click) to turn it the other way. The <b>Turn ↻</b> button flips which way a tap turns.</li>
+      <li>Reconnect <b>every pool</b> to a spring to restore the place. There is no timer — take your time.</li>
+      <li><b>Par</b> is the fewest turns the scramble needs, counting turns either way. Finish near par for three stars.</li>
+      <li>Stuck? <b>Hint</b> glows a stone worth turning. <b>Reset</b> restores the scramble; <b>Shuffle</b> deals a new one.</li>
+      <li>Keyboard: Tab to a stone, Enter turns it, Q / E turn it back / forward. H for hint, R for reset.</li>
+    </ul>
+    <p>Progress and stars are kept for this visit only.</p>
+  </div>
+</div>
+
+<div class="overlay" id="winOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="winTitle" style="text-align:center">
+    <h2 id="winTitle">Restored</h2>
+    <div class="win-stars" id="winStars" aria-label="Stars earned"></div>
+    <p class="vignette" id="winVignette"></p>
+    <p class="win-meta" id="winMeta"></p>
+    <div class="row" style="justify-content:center">
+      <button class="ctl primary" id="btnNext" type="button">Next river →</button>
+      <button class="ctl" id="btnReplay" type="button">Play again</button>
+      <button class="ctl" id="btnWinBoards" type="button">All boards</button>
+      <button class="ctl" data-close type="button">Admire it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Riverlight — rotate carved river stones to reconnect springs to pools. */
+var DIRS = [ {dx:0,dy:-1,name:"north"}, {dx:1,dy:0,name:"east"}, {dx:0,dy:1,name:"south"}, {dx:-1,dy:0,name:"west"} ];
+var CANON = { end:1, straight:5, bend:3, tee:7, cross:15 }; /* bit d = opening toward DIRS[d], rotation 0 */
+var BLOOMS = ["#f6a8c1","#f9c784","#b8a9e8","#f28b82","#8fd0c5","#f6a8c1","#ffd97a","#c3e88d","#f9a8d4","#a5c8f0"];
+
+function mulberry32(seed){ var a = seed >>> 0; return function(){ a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hashStr(s){ var h = 2166136261; for (var i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rotMask(mask, rot){ rot = ((rot % 4) + 4) % 4; if (!rot) return mask; return (((mask << rot) | (mask >> (4 - rot))) & 15); }
+function popcount(m){ var n=0; while(m){ n += m & 1; m >>= 1; } return n; }
+function typeFromMask(mask){
+  var n = popcount(mask);
+  if (n === 1) return "end";
+  if (n === 2) return (mask === 5 || mask === 10) ? "straight" : "bend";
+  if (n === 3) return "tee";
+  return "cross";
+}
+function key(x,y){ return x + "," + y; }
+
+/* Handcrafted boards. routes run spring -> ... -> pool; tile shapes are derived
+   from the solved network, then rotations are scrambled with a fixed seed. */
+var BOARDS = [
+  { id:"mossgate", name:"The Mossgate", w:4, h:4, seed:1101,
+    vignette:"Moss softened the old gate again, and the path home smelled of rain.",
+    springs:[[0,1]], pools:[[3,1]],
+    routes:[[[0,1],[1,1],[1,2],[2,2],[2,1],[3,1]]],
+    decoys:[[0,0,"bend"],[0,3,"end"],[2,3,"bend"],[3,3,"tee"]] },
+  { id:"heron", name:"Heron Steps", w:5, h:4, seed:2202,
+    vignette:"By dusk the heron returned, stepping stone to stone as if counting friends.",
+    springs:[[0,3]], pools:[[4,1],[4,2]],
+    routes:[[[0,3],[1,3],[1,2],[1,1],[2,1],[3,1],[4,1]], [[2,1],[2,2],[3,2],[4,2]]],
+    decoys:[[0,0,"tee"],[4,0,"bend"],[0,1,"end"],[4,3,"bend"],[2,3,"straight"]] },
+  { id:"crossing", name:"Lantern Crossing", w:5, h:5, seed:3303,
+    vignette:"Two lanterns lit at once, and the crossing felt less lonely than it had in years.",
+    springs:[[0,2],[2,0]], pools:[[4,2],[2,4]],
+    routes:[[[0,2],[1,2],[2,2],[3,2],[4,2]], [[2,0],[2,1],[2,2],[2,3],[2,4]]],
+    decoys:[[0,0,"bend"],[4,0,"tee"],[0,4,"tee"],[4,4,"bend"],[1,1,"end"],[3,3,"end"],[1,3,"straight"]] },
+  { id:"plum", name:"Plum Hollow", w:5, h:5, seed:4404,
+    vignette:"In Plum Hollow the first blossom opened before anyone thought to look for it.",
+    springs:[[0,4]], pools:[[4,1],[4,3]],
+    routes:[[[0,4],[1,4],[1,3],[1,2],[2,2],[2,1],[3,1],[4,1]], [[2,2],[3,2],[3,3],[4,3]]],
+    decoys:[[0,0,"tee"],[4,0,"bend"],[0,2,"end"],[4,4,"tee"],[3,4,"bend"],[2,0,"end"],[4,2,"straight"]] },
+  { id:"twin", name:"Twin Springs", w:6, h:5, seed:5505,
+    vignette:"The twin springs met mid-hill and argued happily all the way down.",
+    springs:[[0,0],[0,4]], pools:[[5,1],[5,2]],
+    routes:[[[0,0],[1,0],[1,1],[2,1],[3,1],[4,1],[5,1]],
+            [[0,4],[1,4],[1,3],[2,3],[3,3],[3,2],[3,1]],
+            [[3,2],[4,2],[5,2]]],
+    decoys:[[0,2,"end"],[2,2,"tee"],[5,0,"bend"],[5,4,"tee"],[0,1,"straight"],[4,3,"bend"],[4,4,"end"]] },
+  { id:"firefly", name:"Firefly Stair", w:6, h:6, seed:6606,
+    vignette:"That night the stair of stones held more fireflies than the sky held stars.",
+    springs:[[0,5]], pools:[[5,1],[3,0]],
+    routes:[[[0,5],[1,5],[2,5],[2,4],[2,3],[3,3],[4,3],[4,2],[4,1],[5,1]],
+            [[3,3],[3,2],[3,1],[3,0]]],
+    decoys:[[0,0,"tee"],[5,5,"bend"],[0,2,"end"],[5,3,"straight"],[1,1,"bend"],[0,4,"straight"],[5,0,"end"],[1,3,"tee"]] },
+  { id:"millrace", name:"The Millrace Loop", w:6, h:5, seed:7707,
+    vignette:"The old wheel turned once, twice, then remembered its favorite song.",
+    springs:[[0,2]], pools:[[5,1],[5,3]],
+    routes:[[[0,2],[1,2],[2,2],[3,2],[3,1],[4,1],[5,1]],
+            [[2,2],[2,3],[3,3],[4,3],[4,2],[4,1]],
+            [[4,3],[5,3]]],
+    decoys:[[0,0,"bend"],[5,4,"tee"],[0,4,"end"],[1,4,"straight"],[5,0,"bend"],[0,3,"tee"],[2,4,"bend"],[1,0,"straight"]] },
+  { id:"willow", name:"Willow Market", w:7, h:6, seed:8808,
+    vignette:"Under the willows, someone laughed first — the market always followed.",
+    springs:[[0,0]], pools:[[6,3],[0,4],[6,2]],
+    routes:[[[0,0],[1,0],[1,1],[1,2],[2,2],[3,2],[3,1],[4,1],[5,1],[5,2],[5,3],[6,3]],
+            [[3,2],[3,3],[2,3],[2,4],[1,4],[0,4]],
+            [[5,2],[6,2]]],
+    decoys:[[0,2,"tee"],[6,0,"bend"],[4,0,"end"],[0,5,"tee"],[3,5,"bend"],[6,5,"straight"],[4,4,"end"],[4,3,"straight"],[6,4,"bend"]] },
+  { id:"lanternrow", name:"Lantern Row", w:7, h:7, seed:9909,
+    vignette:"One by one the lanterns of the row woke, until the whole street glowed.",
+    springs:[[0,3],[3,0]], pools:[[6,3],[0,5],[6,1],[2,0]],
+    routes:[[[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3]],
+            [[3,0],[3,1],[3,2],[3,3],[3,4],[3,5],[2,5],[1,5],[0,5]],
+            [[5,3],[5,2],[5,1],[6,1]],
+            [[1,3],[1,2],[1,1],[2,1],[2,0]]],
+    decoys:[[0,0,"bend"],[6,0,"tee"],[0,6,"tee"],[6,6,"bend"],[1,6,"straight"],[6,5,"end"],[0,1,"straight"],[4,1,"bend"],[4,5,"tee"],[5,6,"end"]] },
+  { id:"remembering", name:"Where Rivers Remember", w:7, h:7, seed:10110,
+    vignette:"And the river, remembering everything, carried the light onward.",
+    springs:[[0,6],[0,0]], pools:[[2,0],[6,2],[6,5],[6,1]],
+    routes:[[[0,6],[1,6],[1,5],[1,4],[2,4],[3,4],[3,3],[3,2],[2,2],[2,1],[2,0]],
+            [[3,4],[4,4],[5,4],[5,3],[5,2],[6,2]],
+            [[5,4],[5,5],[6,5]],
+            [[3,3],[4,3],[4,2],[4,1],[5,1],[6,1]],
+            [[0,0],[1,0],[1,1],[1,2],[1,3],[2,3],[3,3]]],
+    decoys:[[0,2,"end"],[6,0,"bend"],[0,4,"tee"],[4,6,"straight"],[6,6,"tee"],[2,6,"bend"],[5,0,"end"],[3,6,"tee"]] }
+];
+
+var DAILY_PLACES = ["The Rain Garden","Sparrow Ford","The Bell Pool","Juniper Hollow","The Ferry Steps","Mothlight Bend","The Wishing Weir","Alder Shade"];
+var DAILY_VIGNETTES = [
+  "Someone left a cup by the water, and by morning it was full of sky.",
+  "The sparrows came back first, arguing over the best stone, as always.",
+  "A small bell rang under the water, or perhaps it was only the light.",
+  "Juniper shade, cold water, and nowhere else anyone needed to be.",
+  "The ferry steps remembered every arrival, and forgave every late one.",
+  "Moths wrote slow letters in the light above the bend.",
+  "Whatever was wished here, the weir kept it safe and mostly secret.",
+  "In the alder shade the afternoon lasted exactly as long as it should."
+];
+
+function connectionsFromRoutes(routes){
+  var conn = {};
+  routes.forEach(function(route){
+    for (var i=0;i<route.length-1;i++){
+      var a=route[i], b=route[i+1];
+      var dx=b[0]-a[0], dy=b[1]-a[1], d=-1;
+      for (var j=0;j<4;j++) if (DIRS[j].dx===dx && DIRS[j].dy===dy) d=j;
+      if (d<0) throw new Error("Non-adjacent route step");
+      conn[key(a[0],a[1])] = (conn[key(a[0],a[1])]||0) | (1<<d);
+      conn[key(b[0],b[1])] = (conn[key(b[0],b[1])]||0) | (1<<((d+2)%4));
+    }
+  });
+  return conn;
+}
+
+/* Build a playable state from a connection map. rng drives the scramble. */
+function buildState(opts){
+  var tiles = [];
+  var springSet = {}, poolSet = {};
+  opts.springs.forEach(function(p){ springSet[key(p[0],p[1])]=true; });
+  opts.pools.forEach(function(p){ poolSet[key(p[0],p[1])]=true; });
+  var decoyMap = {};
+  (opts.decoys||[]).forEach(function(d){ decoyMap[key(d[0],d[1])]=d[2]; });
+
+  for (var y=0;y<opts.h;y++) for (var x=0;x<opts.w;x++){
+    var k = key(x,y), solved = opts.connections[k] || 0;
+    var tile = { x:x, y:y, kind:"plain", type:null, baseMask:0, solvedMask:null,
+                 rot:0, visualDeg:0, network:false, decoy:false, el:null, rotor:null };
+    if (springSet[k]){ tile.kind="spring"; tile.baseMask=solved; tile.solvedMask=solved; tile.network=true; }
+    else if (poolSet[k]){ tile.kind="pool"; tile.baseMask=solved; tile.solvedMask=solved; tile.network=true; }
+    else if (solved){
+      tile.kind="tile"; tile.network=true; tile.solvedMask=solved;
+      tile.type=typeFromMask(solved); tile.baseMask=CANON[tile.type];
+    } else if (decoyMap[k]){
+      tile.kind="tile"; tile.decoy=true; tile.type=decoyMap[k]; tile.baseMask=CANON[tile.type];
+    }
+    tiles.push(tile);
+  }
+  var state = { id:opts.id, name:opts.name, placeLine:opts.placeLine, vignette:opts.vignette,
+    w:opts.w, h:opts.h, tiles:tiles, isDaily:!!opts.isDaily, boardIndex:opts.boardIndex,
+    bloom:opts.bloom || "#f6a8c1", moves:0, hints:0, par:0, won:false, lit:{}, poolsLit:0,
+    poolTotal:opts.pools.length, initialRots:null };
+  scramble(state, opts.rng);
+  return state;
+}
+
+function tileMask(t){ return t.kind==="tile" ? rotMask(t.baseMask, t.rot) : t.baseMask; }
+function tileAt(state,x,y){ return (x<0||y<0||x>=state.w||y>=state.h) ? null : state.tiles[y*state.w+x]; }
+
+function computeLit(state){
+  var lit = {}, queue = [];
+  state.tiles.forEach(function(t){ if (t.kind==="spring"){ lit[key(t.x,t.y)]=true; queue.push(t); } });
+  while (queue.length){
+    var t = queue.shift(), m = tileMask(t);
+    for (var d=0;d<4;d++){
+      if (!(m & (1<<d))) continue;
+      var n = tileAt(state, t.x+DIRS[d].dx, t.y+DIRS[d].dy);
+      if (!n || lit[key(n.x,n.y)]) continue;
+      if (tileMask(n) & (1<<((d+2)%4))){ lit[key(n.x,n.y)]=true; queue.push(n); }
+    }
+  }
+  return lit;
+}
+function poolsLitCount(state, lit){
+  var n=0; state.tiles.forEach(function(t){ if (t.kind==="pool" && lit[key(t.x,t.y)]) n++; }); return n;
+}
+function misorientedCount(state){
+  var n=0;
+  state.tiles.forEach(function(t){ if (t.kind==="tile" && t.network && tileMask(t)!==t.solvedMask) n++; });
+  return n;
+}
+function computePar(state){
+  var par=0;
+  state.tiles.forEach(function(t){
+    if (t.kind!=="tile" || !t.network) return;
+    var best=4;
+    for (var r=0;r<4;r++) if (rotMask(t.baseMask,r)===t.solvedMask){
+      var cw=((r - t.rot)%4+4)%4; best=Math.min(best, cw, 4-cw);
+    }
+    par += best;
+  });
+  return par;
+}
+function scramble(state, rng){
+  var networkTiles = state.tiles.filter(function(t){ return t.kind==="tile" && t.network; }).length;
+  var minMis = Math.max(2, Math.floor(networkTiles*0.55));
+  for (var attempt=0; attempt<400; attempt++){
+    state.tiles.forEach(function(t){
+      if (t.kind==="tile"){ t.rot = Math.floor(rng()*4); t.visualDeg = t.rot*90; }
+    });
+    var lit = computeLit(state);
+    if (poolsLitCount(state,lit) < state.poolTotal && misorientedCount(state) >= minMis) break;
+  }
+  state.moves=0; state.hints=0; state.won=false;
+  state.par = computePar(state);
+  state.initialRots = state.tiles.map(function(t){ return t.rot; });
+  refreshLit(state);
+}
+function refreshLit(state){
+  state.lit = computeLit(state);
+  state.poolsLit = poolsLitCount(state, state.lit);
+}
+
+function handcraftedState(index){
+  var def = BOARDS[index];
+  return buildState({
+    id:def.id, name:def.name, boardIndex:index, w:def.w, h:def.h,
+    placeLine:"Restore this place — reconnect " + def.pools.length + (def.pools.length===1?" pool":" pools") + " to the spring" + (def.springs.length>1?"s":"") + ".",
+    vignette:def.vignette, bloom:BLOOMS[index % BLOOMS.length],
+    springs:def.springs, pools:def.pools, decoys:def.decoys,
+    connections:connectionsFromRoutes(def.routes), rng:mulberry32(def.seed)
+  });
+}
+
+/* Daily board: a seeded spanning tree, pruned, with spring/pools at far leaves.
+   Solvable by construction — the tree itself is the solved network. */
+function dailyStateFor(dateKey){
+  var seed = hashStr("riverlight-daily-" + dateKey);
+  var rng = mulberry32(seed);
+  var W=6, H=6, attempt, conn=null, springs=null, pools=null;
+  for (attempt=0; attempt<80 && !conn; attempt++){
+    /* randomized DFS spanning tree over all cells */
+    var adj = {}, visited = {}, stack = [[Math.floor(rng()*W), Math.floor(rng()*H)]];
+    visited[key(stack[0][0],stack[0][1])]=true;
+    while (stack.length){
+      var cur = stack[stack.length-1], opts=[];
+      for (var d=0;d<4;d++){
+        var nx=cur[0]+DIRS[d].dx, ny=cur[1]+DIRS[d].dy;
+        if (nx>=0&&ny>=0&&nx<W&&ny<H&&!visited[key(nx,ny)]) opts.push([nx,ny]);
+      }
+      if (!opts.length){ stack.pop(); continue; }
+      var nxt = opts[Math.floor(rng()*opts.length)];
+      visited[key(nxt[0],nxt[1])]=true;
+      (adj[key(cur[0],cur[1])] = adj[key(cur[0],cur[1])]||[]).push(nxt);
+      (adj[key(nxt[0],nxt[1])] = adj[key(nxt[0],nxt[1])]||[]).push(cur);
+      stack.push(nxt);
+    }
+    /* prune leaves down to a cozy size, keeping the tree connected */
+    var alive = {}; Object.keys(adj).forEach(function(k){ alive[k]=true; });
+    var target = 23 + Math.floor(rng()*5);
+    var guard=0;
+    while (Object.keys(alive).length > target && guard++ < 200){
+      var leaves = Object.keys(alive).filter(function(k){
+        return adj[k].filter(function(p){ return alive[key(p[0],p[1])]; }).length <= 1;
+      });
+      if (!leaves.length) break;
+      delete alive[leaves[Math.floor(rng()*leaves.length)]];
+    }
+    var leaves2 = Object.keys(alive).filter(function(k){
+      return adj[k].filter(function(p){ return alive[key(p[0],p[1])]; }).length === 1;
+    }).map(function(k){ return k.split(",").map(Number); });
+    if (leaves2.length < 4) continue;
+    var spring = leaves2[Math.floor(rng()*leaves2.length)];
+    /* BFS distances from the spring */
+    var dist = {}; dist[key(spring[0],spring[1])]=0; var q=[spring];
+    while (q.length){
+      var c=q.shift();
+      adj[key(c[0],c[1])].forEach(function(p){
+        var pk=key(p[0],p[1]);
+        if (alive[pk] && dist[pk]===undefined){ dist[pk]=dist[key(c[0],c[1])]+1; q.push(p); }
+      });
+    }
+    var far = leaves2.filter(function(p){ return !(p[0]===spring[0]&&p[1]===spring[1]); })
+      .sort(function(a,b){ return dist[key(b[0],b[1])]-dist[key(a[0],a[1])]; });
+    if (!far.length || dist[key(far[0][0],far[0][1])] < 7) continue;
+    pools = far.slice(0,3);
+    springs = [spring];
+    conn = {};
+    Object.keys(alive).forEach(function(k){
+      var p=k.split(",").map(Number), mask=0;
+      adj[k].forEach(function(n){
+        if (!alive[key(n[0],n[1])]) return;
+        for (var d2=0;d2<4;d2++) if (p[0]+DIRS[d2].dx===n[0] && p[1]+DIRS[d2].dy===n[1]) mask |= (1<<d2);
+      });
+      if (mask) conn[k]=mask;
+    });
+  }
+  if (!conn){ /* deterministic fallback: a handcrafted board under the daily name */
+    var fb = handcraftedState(5); fb.isDaily=true; fb.id="daily-"+dateKey;
+    return fb;
+  }
+  var pretty = new Date(dateKey + "T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric"});
+  return buildState({
+    id:"daily-"+dateKey, name:"Daily River", isDaily:true, boardIndex:-1, w:W, h:H,
+    placeLine:DAILY_PLACES[seed % DAILY_PLACES.length] + " · " + pretty + " — reconnect 3 pools to the spring.",
+    vignette:DAILY_VIGNETTES[seed % DAILY_VIGNETTES.length],
+    bloom:BLOOMS[seed % BLOOMS.length],
+    springs:springs, pools:pools, decoys:[], connections:conn, rng:rng
+  });
+}
+function todayKey(){
+  var d=new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+</script>
+
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var state = null;
+var turnDir = 1;
+var sessionStars = {};   /* boardId -> best stars this visit */
+var sessionDone = {};    /* boardId -> true */
+var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- sound (synthesized, gentle) ---------- */
+var audioCtx = null, muted = false;
+function ensureAudio(){
+  if (!audioCtx){
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+function tone(freq, dur, type, vol, when, slideTo){
+  if (!audioCtx || muted) return;
+  var t0 = audioCtx.currentTime + (when||0);
+  var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = type || "sine"; osc.frequency.setValueAtTime(freq, t0);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(vol || 0.12, t0 + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(t0); osc.stop(t0 + dur + 0.05);
+}
+function sndRotate(){ tone(560, 0.22, "sine", 0.10, 0, 240); tone(1120, 0.1, "sine", 0.03, 0.01, 700); }
+var PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+function sndChime(litCount){ tone(PENTA[Math.min(litCount, PENTA.length-1)], 0.7, "triangle", 0.09); }
+function sndPool(){ tone(783.99, 0.8, "triangle", 0.11); tone(1046.5, 1.0, "triangle", 0.10, 0.14); }
+function sndWin(){ [523.25,659.25,783.99,1046.5].forEach(function(f,i){ tone(f, 1.4, "triangle", 0.11, i*0.16); }); tone(261.63, 2.2, "sine", 0.06, 0); }
+
+/* ---------- tile artwork ---------- */
+function pseudo(x,y,n){ var v = Math.sin(x*127.1 + y*311.7 + n*74.7) * 43758.5453; return v - Math.floor(v); }
+function stoneSVG(t){
+  var rx = 16 + Math.floor(pseudo(t.x,t.y,1)*10);
+  var s = '<svg viewBox="0 0 100 100" aria-hidden="true">';
+  s += '<rect class="stone" x="3" y="3" width="94" height="94" rx="'+rx+'"/>';
+  s += '<ellipse class="stone-shade" cx="50" cy="86" rx="34" ry="9"/>';
+  for (var i=0;i<3;i++){
+    s += '<circle class="speck" cx="'+(16+pseudo(t.x,t.y,i+2)*68).toFixed(0)+'" cy="'+(14+pseudo(t.x,t.y,i+5)*66).toFixed(0)+'" r="'+(1.6+pseudo(t.x,t.y,i+8)*2.2).toFixed(1)+'"/>';
+  }
+  if (pseudo(t.x,t.y,11) > 0.45){
+    s += '<ellipse class="moss" cx="'+(14+pseudo(t.x,t.y,12)*20).toFixed(0)+'" cy="'+(78+pseudo(t.x,t.y,13)*12).toFixed(0)+'" rx="13" ry="6"/>';
+  }
+  return s;
+}
+function channelPaths(mask, cls, width){
+  /* one path per opening, center -> edge; bends drawn as a smooth curve */
+  var dirs = [];
+  for (var d=0;d<4;d++) if (mask & (1<<d)) dirs.push(d);
+  var pts = dirs.map(function(d){ return [50 + DIRS[d].dx*50, 50 + DIRS[d].dy*50]; });
+  var out = "";
+  if (dirs.length === 2 && Math.abs(dirs[0]-dirs[1]) !== 2){
+    out += '<path class="'+cls+'" stroke-width="'+width+'" d="M'+pts[0][0]+' '+pts[0][1]+' Q50 50 '+pts[1][0]+' '+pts[1][1]+'"/>';
+  } else {
+    pts.forEach(function(p){ out += '<path class="'+cls+'" stroke-width="'+width+'" d="M50 50 L'+p[0]+' '+p[1]+'"/>'; });
+  }
+  return out;
+}
+function tileArt(t){
+  var s = stoneSVG(t);
+  if (t.kind === "plain"){
+    if (pseudo(t.x,t.y,21) > 0.5) s += '<ellipse class="moss" cx="50" cy="52" rx="20" ry="11" opacity=".7"/>';
+    s += '<circle class="speck" cx="38" cy="42" r="4"/><circle class="speck" cx="60" cy="60" r="3"/>';
+  } else if (t.kind === "spring"){
+    s += channelPaths(t.baseMask, "groove", 27) + channelPaths(t.baseMask, "channel", 15);
+    s += '<circle class="spring-water" cx="50" cy="50" r="21"/>';
+    s += '<circle class="ripple" cx="50" cy="50" r="15"/><circle class="ripple r2" cx="50" cy="50" r="15"/>';
+    s += '<circle class="spring-core" cx="50" cy="50" r="8.5"/>';
+  } else if (t.kind === "pool"){
+    s += channelPaths(t.baseMask, "groove", 27) + channelPaths(t.baseMask, "channel", 15);
+    s += '<circle class="pool-basin" cx="50" cy="50" r="23"/>';
+    s += '<g class="flower">';
+    for (var i=0;i<5;i++){
+      var a = i * 72;
+      s += '<ellipse class="petal" cx="50" cy="37" rx="8" ry="13" transform="rotate('+a+' 50 50)"/>';
+    }
+    s += '<ellipse class="leaf" cx="36" cy="62" rx="10" ry="5" transform="rotate(-30 36 62)"/>';
+    s += '<circle class="flower-core" cx="50" cy="50" r="7"/></g>';
+  } else {
+    s += channelPaths(t.baseMask, "groove", 27);
+    s += channelPaths(t.baseMask, "channel", 15);
+    s += channelPaths(t.baseMask, "flow", 5);
+  }
+  return s + "</svg>";
+}
+function tileLabel(t){
+  var pos = "row " + (t.y+1) + ", column " + (t.x+1);
+  if (t.kind === "spring") return "Spring at " + pos;
+  if (t.kind === "pool") return "Pool at " + pos + (state.lit[key(t.x,t.y)] ? ", restored and glowing" : ", waiting for light");
+  if (t.kind === "plain") return "";
+  var names = { end:"end channel", straight:"straight channel", bend:"bend channel", tee:"three-way channel", cross:"crossing channel" };
+  return "Stone at " + pos + ", " + names[t.type] + (state.lit[key(t.x,t.y)] ? ", lit" : "") + ". Activate to turn.";
+}
+
+/* ---------- rendering ---------- */
+function renderBoard(){
+  var board = $("board");
+  board.innerHTML = "";
+  board.style.gridTemplateColumns = "repeat(" + state.w + ", 1fr)";
+  document.documentElement.style.setProperty("--bloom", state.bloom);
+  $("boardName").textContent = state.name;
+  $("placeLine").textContent = state.placeLine;
+  state.tiles.forEach(function(t){
+    var el;
+    if (t.kind === "tile"){
+      el = document.createElement("button");
+      el.type = "button";
+      el.className = "tile";
+      var rotor = document.createElement("div");
+      rotor.className = "rotor";
+      rotor.innerHTML = tileArt(t);
+      el.appendChild(rotor);
+      t.rotor = rotor;
+      attachTileHandlers(el, t);
+    } else {
+      el = document.createElement("div");
+      el.className = "tile static";
+      el.innerHTML = tileArt(t);
+      if (t.kind === "plain") el.setAttribute("aria-hidden","true");
+      else el.setAttribute("role","img");
+      t.rotor = null;
+    }
+    t.el = el;
+    board.appendChild(el);
+  });
+  updateTiles();
+  setStatus(defaultStatus());
+}
+function defaultStatus(){
+  if (state.poolsLit === 0) return "Turn the stones so the spring's light reaches every pool.";
+  return state.poolsLit + " of " + state.poolTotal + " places glowing — keep going, gently.";
+}
+function setStatus(msg){ $("status").textContent = msg; }
+function updateTiles(){
+  state.tiles.forEach(function(t){
+    if (!t.el) return;
+    t.el.classList.toggle("lit", !!state.lit[key(t.x,t.y)]);
+    if (t.rotor) t.rotor.style.transform = "rotate(" + t.visualDeg + "deg)";
+    var label = tileLabel(t);
+    if (label) t.el.setAttribute("aria-label", label);
+  });
+  $("statMoves").textContent = state.moves;
+  $("statPar").textContent = state.par;
+  $("statPools").textContent = state.poolsLit + "/" + state.poolTotal;
+}
+
+/* ---------- play ---------- */
+function rotateTile(t, dir){
+  if (state.won) return;
+  ensureAudio();
+  var litBefore = Object.keys(state.lit).length, poolsBefore = state.poolsLit;
+  t.rot = ((t.rot + dir) % 4 + 4) % 4;
+  t.visualDeg += dir * 90;
+  state.moves++;
+  refreshLit(state);
+  sndRotate();
+  var litAfter = Object.keys(state.lit).length;
+  if (state.poolsLit > poolsBefore){
+    sndPool();
+    if (state.poolsLit < state.poolTotal)
+      setStatus("A pool reconnects and blooms — " + state.poolsLit + " of " + state.poolTotal + " places glowing.");
+  } else if (litAfter > litBefore){
+    sndChime(litAfter);
+    setStatus(defaultStatus());
+  } else if (state.poolsLit < poolsBefore){
+    setStatus("The light ebbs there — no harm done. " + defaultStatus());
+  }
+  updateTiles();
+  if (state.poolsLit === state.poolTotal) winBoard();
+}
+function attachTileHandlers(el, t){
+  var timer = null, longFired = false;
+  el.addEventListener("pointerdown", function(e){
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    longFired = false;
+    timer = setTimeout(function(){
+      longFired = true;
+      if (navigator.vibrate) navigator.vibrate(12);
+      rotateTile(t, -turnDir);
+    }, 480);
+  });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+    el.addEventListener(ev, function(){ if (timer){ clearTimeout(timer); timer = null; } });
+  });
+  el.addEventListener("click", function(e){
+    if (longFired){ longFired = false; return; }
+    rotateTile(t, e.shiftKey ? -turnDir : turnDir);
+  });
+  el.addEventListener("contextmenu", function(e){ e.preventDefault(); rotateTile(t, -turnDir); });
+  el.addEventListener("keydown", function(e){
+    if (e.key === "q" || e.key === "Q"){ e.preventDefault(); rotateTile(t, -1); }
+    else if (e.key === "e" || e.key === "E"){ e.preventDefault(); rotateTile(t, 1); }
+  });
+}
+function starsFor(){
+  if (state.moves <= state.par) return 3;
+  if (state.moves <= Math.ceil(state.par * 1.7)) return 2;
+  return 1;
+}
+function winBoard(){
+  state.won = true;
+  var stars = starsFor();
+  sessionDone[state.id] = true;
+  if (!sessionStars[state.id] || stars > sessionStars[state.id]) sessionStars[state.id] = stars;
+  sndWin();
+  setStatus(state.name + " is restored. Every pool is glowing.");
+  spawnFireflies();
+  setTimeout(function(){
+    $("winTitle").textContent = state.isDaily ? "Today's river, restored" : state.name + ", restored";
+    $("winVignette").textContent = state.vignette;
+    var starHtml = "";
+    for (var i=0;i<3;i++) starHtml += '<span class="' + (i<stars?"on":"") + '">★</span>';
+    $("winStars").innerHTML = starHtml;
+    $("winStars").setAttribute("aria-label", stars + " of 3 stars");
+    $("winMeta").textContent = state.moves + " moves · par " + state.par +
+      (state.hints ? " · " + state.hints + (state.hints===1?" hint":" hints") : " · no hints");
+    $("btnNext").textContent = state.isDaily ? "All boards →" :
+      (state.boardIndex >= BOARDS.length-1 ? "All boards →" : "Next river →");
+    openOverlay("winOverlay");
+  }, reducedMotion ? 150 : 1050);
+}
+function spawnFireflies(){
+  if (reducedMotion) return;
+  var box = $("winFireflies");
+  box.innerHTML = "";
+  for (var i=0;i<42;i++){
+    var dot = document.createElement("i");
+    var x = 6 + Math.random()*88, y = 55 + Math.random()*40;
+    dot.style.left = x + "%"; dot.style.top = y + "%";
+    box.appendChild(dot);
+    dot.animate([
+      { transform:"translate(0,0)", opacity:0 },
+      { transform:"translate(" + (Math.random()*70-35) + "px," + (-40-Math.random()*90) + "px)", opacity:1, offset:.35 },
+      { transform:"translate(" + (Math.random()*110-55) + "px," + (-110-Math.random()*130) + "px)", opacity:0 }
+    ], { duration: 2600 + Math.random()*2200, delay: Math.random()*700, easing:"ease-out", fill:"forwards" });
+  }
+  setTimeout(function(){ box.innerHTML=""; }, 6500);
+}
+
+/* ---------- controls ---------- */
+function loadState(newState){
+  state = newState;
+  renderBoard();
+}
+function resetBoard(){
+  state.tiles.forEach(function(t,i){
+    if (t.kind === "tile"){
+      /* animate back the short way */
+      var target = state.initialRots[i];
+      var diff = ((target - t.rot) % 4 + 4) % 4; if (diff > 2) diff -= 4;
+      t.visualDeg += diff * 90; t.rot = target;
+    }
+  });
+  state.moves = 0; state.hints = 0; state.won = false;
+  refreshLit(state); updateTiles();
+  setStatus("Back to the beginning. " + defaultStatus());
+}
+function shuffleBoard(){
+  scramble(state, Math.random);
+  state.tiles.forEach(function(t){ if (t.rotor) t.rotor.style.transition = "none"; });
+  updateTiles();
+  requestAnimationFrame(function(){
+    state.tiles.forEach(function(t){ if (t.rotor) t.rotor.style.transition = ""; });
+  });
+  setStatus("A fresh scramble — par is now " + state.par + ". " + defaultStatus());
+}
+function giveHint(){
+  if (state.won){ setStatus("Already restored — every pool is glowing."); return; }
+  ensureAudio();
+  var candidates = state.tiles.filter(function(t){
+    return t.kind==="tile" && t.network && tileMask(t) !== t.solvedMask;
+  });
+  if (!candidates.length){ setStatus("Every channel stone looks right — check the pools once more."); return; }
+  /* prefer a stone touching the lit network, so the hint grows the light */
+  var frontier = candidates.filter(function(t){
+    for (var d=0;d<4;d++){
+      var n = tileAt(state, t.x+DIRS[d].dx, t.y+DIRS[d].dy);
+      if (n && state.lit[key(n.x,n.y)]) return true;
+    }
+    return false;
+  });
+  var pool = frontier.length ? frontier : candidates;
+  var t = pool[Math.floor(Math.random()*pool.length)];
+  var bestDir = 1, bestSteps = 9;
+  for (var r=0;r<4;r++) if (rotMask(t.baseMask,r) === t.solvedMask){
+    var cw = ((r - t.rot)%4+4)%4;
+    if (cw && cw < bestSteps){ bestSteps = cw; bestDir = 1; }
+    if (4-cw && 4-cw < bestSteps){ bestSteps = 4-cw; bestDir = -1; }
+  }
+  state.hints++;
+  tone(1318.5, 0.6, "triangle", 0.07);
+  document.querySelectorAll(".hint-pulse").forEach(function(el){ el.classList.remove("hint-pulse"); });
+  void t.el.offsetWidth;
+  t.el.classList.add("hint-pulse");
+  setTimeout(function(){ t.el.classList.remove("hint-pulse"); }, 3200);
+  setStatus("Try turning the glowing stone " + (bestDir>0 ? "clockwise ↻" : "counter-clockwise ↺") +
+    (bestSteps>1 ? " — it needs " + bestSteps + " turns that way." : "."));
+  t.el.focus({ preventScroll:true });
+}
+
+/* ---------- overlays ---------- */
+function openOverlay(id){
+  $(id).hidden = false;
+  var btn = $(id).querySelector("button");
+  if (btn) btn.focus({ preventScroll:true });
+}
+function closeOverlays(){
+  ["selectOverlay","helpOverlay","winOverlay"].forEach(function(id){ $(id).hidden = true; });
+}
+function buildBoardCards(){
+  var wrap = $("boardCards");
+  wrap.innerHTML = "";
+  var dailyId = "daily-" + todayKey();
+  var daily = document.createElement("button");
+  daily.type = "button";
+  daily.className = "card daily-card" + (state.isDaily ? " current" : "");
+  var pretty = new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+  daily.innerHTML = '<div class="num">Daily River</div><div class="nm">' + pretty + '</div>' +
+    '<div class="meta">6 × 6 · 3 pools · same for everyone today</div>' +
+    (sessionDone[dailyId] ? '<div class="stars">' + "★".repeat(sessionStars[dailyId]||1) + '</div>' : "");
+  daily.addEventListener("click", function(){ closeOverlays(); loadState(dailyStateFor(todayKey())); });
+  wrap.appendChild(daily);
+  BOARDS.forEach(function(def, i){
+    var card = document.createElement("button");
+    card.type = "button";
+    card.className = "card" + (!state.isDaily && state.boardIndex===i ? " current" : "");
+    card.innerHTML = '<div class="num">River ' + (i+1) + '</div><div class="nm">' + def.name + '</div>' +
+      '<div class="meta">' + def.w + " × " + def.h + " · " + def.pools.length + (def.pools.length===1?" pool":" pools") + '</div>' +
+      (sessionDone[def.id] ? '<div class="stars">' + "★".repeat(sessionStars[def.id]||1) + "☆".repeat(3-(sessionStars[def.id]||1)) + '</div>' : "");
+    card.addEventListener("click", function(){ closeOverlays(); loadState(handcraftedState(i)); });
+    wrap.appendChild(card);
+  });
+}
+
+/* ---------- wiring ---------- */
+function soundButtonLabel(){
+  $("btnSound").innerHTML = muted
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4zM16 9l6 6M22 9l-6 6"/></svg>Muted'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.5 9.5 0 0 1 0 13"/></svg>Sound';
+}
+$("btnBoards").addEventListener("click", function(){ buildBoardCards(); openOverlay("selectOverlay"); });
+$("btnDaily").addEventListener("click", function(){ loadState(dailyStateFor(todayKey())); });
+$("btnHint").addEventListener("click", giveHint);
+$("btnReset").addEventListener("click", resetBoard);
+$("btnShuffle").addEventListener("click", shuffleBoard);
+$("btnTurn").addEventListener("click", function(){
+  turnDir = -turnDir;
+  $("btnTurn").textContent = turnDir > 0 ? "Turn ↻" : "Turn ↺";
+  setStatus(turnDir > 0 ? "Taps now turn stones clockwise ↻." : "Taps now turn stones counter-clockwise ↺.");
+});
+$("btnSound").addEventListener("click", function(){
+  muted = !muted; soundButtonLabel();
+  if (!muted){ ensureAudio(); tone(880, 0.5, "triangle", 0.08); }
+});
+$("btnHelp").addEventListener("click", function(){ openOverlay("helpOverlay"); });
+$("btnNext").addEventListener("click", function(){
+  closeOverlays();
+  if (!state.isDaily && state.boardIndex < BOARDS.length-1) loadState(handcraftedState(state.boardIndex+1));
+  else { buildBoardCards(); openOverlay("selectOverlay"); }
+});
+$("btnReplay").addEventListener("click", function(){ closeOverlays(); resetBoard(); });
+$("btnWinBoards").addEventListener("click", function(){ closeOverlays(); buildBoardCards(); openOverlay("selectOverlay"); });
+document.querySelectorAll("[data-close]").forEach(function(btn){
+  btn.addEventListener("click", closeOverlays);
+});
+document.querySelectorAll(".overlay").forEach(function(ov){
+  ov.addEventListener("click", function(e){ if (e.target === ov) closeOverlays(); });
+});
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape") closeOverlays();
+  else if ((e.key === "h" || e.key === "H") && !e.metaKey && !e.ctrlKey) giveHint();
+  else if ((e.key === "r" || e.key === "R") && !e.metaKey && !e.ctrlKey) resetBoard();
+});
+
+/* background stars */
+(function(){
+  var box = $("starsBg"), rng = mulberry32(4242);
+  for (var i=0;i<70;i++){
+    var s = document.createElement("i");
+    s.style.left = (rng()*100) + "%";
+    s.style.top = (rng()*55) + "%";
+    s.style.animationDelay = (rng()*4) + "s";
+    var sz = 2 + rng()*2; s.style.width = sz+"px"; s.style.height = sz+"px";
+    box.appendChild(s);
+  }
+})();
+
+soundButtonLabel();
+loadState(handcraftedState(0));
+
+/* Small handle for automated play-testing. */
+window.Riverlight = {
+  boards: BOARDS,
+  state: function(){ return state; },
+  loadBoard: function(i){ loadState(handcraftedState(i)); },
+  loadDaily: function(dateKey){ loadState(dailyStateFor(dateKey || todayKey())); },
+  dailyFor: function(dateKey){ return dailyStateFor(dateKey); },
+  solveCurrent: function(){
+    state.tiles.forEach(function(t){
+      if (t.kind==="tile" && t.network){
+        for (var r=0;r<4;r++) if (rotMask(t.baseMask,r)===t.solvedMask){ t.rot=r; t.visualDeg=r*90; break; }
+      }
+    });
+    refreshLit(state); updateTiles();
+    if (state.poolsLit===state.poolTotal && !state.won) winBoard();
+    return state.poolsLit + "/" + state.poolTotal;
+  }
+};
+</script>
+</body>
+</html>
